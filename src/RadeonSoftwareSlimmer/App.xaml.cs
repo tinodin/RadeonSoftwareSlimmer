@@ -1,9 +1,8 @@
-﻿using RadeonSoftwareSlimmer.Models.PreInstall;
+﻿using RadeonSoftwareSlimmer.Core.PreInstall;
 using RadeonSoftwareSlimmer.Services;
 using RadeonSoftwareSlimmer.ViewModels;
 using System;
 using System.Collections.Generic;
-using System.IO.Abstractions;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
@@ -23,7 +22,7 @@ namespace RadeonSoftwareSlimmer
 
                 SetupExceptionHandling();
 
-                ThemeService.SetThemeToUserSettings(new WindowsRegistry());
+                ThemeService.SetThemeToUserSettings(Abstractions.Registry);
             }
             else
             {
@@ -40,17 +39,17 @@ namespace RadeonSoftwareSlimmer
                         configFile = e.Args[i + 1];
                 }
 
-                if (installerDir == null || configFile == null) 
-                { 
+                if (installerDir == null || configFile == null)
+                {
                     Shutdown();
-                    return; 
+                    return;
                 }
 
-                var vm = new PreInstallViewModel(new FileSystem());
+                var vm = new PreInstallViewModel(Abstractions.FileSystem, Abstractions.Logger, Abstractions.ProcessRunner);
                 vm.InstallerFiles.ExtractedInstallerDirectory = installerDir;
                 vm.ReadFromExtractedInstaller();
 
-                var fs = new FileSystem();
+                var fs = Abstractions.FileSystem;
                 var lines = fs.File.ReadAllLines(configFile);
 
                 var iniData = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase)
@@ -79,7 +78,7 @@ namespace RadeonSoftwareSlimmer
                     if (currentSection != null)
                         iniData[currentSection].Add(line);
                 }
-                
+
                 foreach (PackageModel package in vm.PackageList.InstallerPackages)
                     package.Keep = iniData["Packages"].Any(r => string.Equals(package.ProductName, r, StringComparison.OrdinalIgnoreCase));
 
